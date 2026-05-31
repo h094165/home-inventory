@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>家中物品管理</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <p class="eyebrow">Home Inventory</p>
+          <h1>家中物品管理</h1>
+        </div>
+        <nav class="nav-list" aria-label="資料篩選">
+          <button class="nav-button active" data-view="all" type="button">
+            <span>全部</span>
+            <strong id="countAll">0</strong>
+          </button>
+          <button class="nav-button" data-view="expiring" type="button">
+            <span>即將到期</span>
+            <strong id="countExpiring">0</strong>
+          </button>
+          <button class="nav-button" data-view="low-stock" type="button">
+            <span>低庫存</span>
+            <strong id="countLowStock">0</strong>
+          </button>
+          <button class="nav-button" data-view="warranty" type="button">
+            <span>保固中</span>
+            <strong id="countWarranty">0</strong>
+          </button>
+        </nav>
+        <div class="sidebar-note">
+          <span>資料儲存在這台電腦的瀏覽器中。</span>
+          <button id="exportBtn" class="ghost-button" type="button">匯出 JSON</button>
+          <label class="ghost-button import-label">
+            匯入 JSON
+            <input id="importInput" type="file" accept="application/json" />
+          </label>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">物品、耗材、保固、效期</p>
+            <h2>家庭庫存總覽</h2>
+          </div>
+          <button id="openFormBtn" class="primary-button" type="button">新增物品</button>
+        </header>
+
+        <section class="summary-grid" aria-label="統計摘要">
+          <article class="metric">
+            <span>總項目</span>
+            <strong id="metricTotal">0</strong>
+          </article>
+          <article class="metric">
+            <span>耗材</span>
+            <strong id="metricConsumable">0</strong>
+          </article>
+          <article class="metric alert">
+            <span>30 天內到期</span>
+            <strong id="metricExpiring">0</strong>
+          </article>
+          <article class="metric warn">
+            <span>需要補貨</span>
+            <strong id="metricRestock">0</strong>
+          </article>
+        </section>
+
+        <section class="controls" aria-label="搜尋與篩選">
+          <label class="search-field">
+            <span>搜尋</span>
+            <input id="searchInput" type="search" placeholder="名稱、品牌、位置、備註" />
+          </label>
+          <label>
+            <span>分類</span>
+            <select id="categoryFilter">
+              <option value="">全部分類</option>
+            </select>
+          </label>
+          <label>
+            <span>排序</span>
+            <select id="sortSelect">
+              <option value="updatedDesc">最近更新</option>
+              <option value="expiryAsc">效期最近</option>
+              <option value="warrantyAsc">保固最近</option>
+              <option value="nameAsc">名稱 A-Z</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="content-grid">
+          <div class="inventory-panel">
+            <div class="panel-heading">
+              <h3 id="listTitle">全部物品</h3>
+              <span id="resultCount">0 筆</span>
+            </div>
+            <div id="itemList" class="item-list" aria-live="polite"></div>
+          </div>
+
+          <aside class="detail-panel" id="detailPanel">
+            <div class="empty-detail">
+              <h3>選取一個項目</h3>
+              <p>查看品牌、效期、保固、說明書、購買資訊與備註。</p>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="itemDialog">
+      <form id="itemForm" method="dialog">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Inventory Item</p>
+            <h2 id="dialogTitle">新增物品</h2>
+          </div>
+          <button class="icon-button" id="closeDialogBtn" type="button" aria-label="關閉">×</button>
+        </div>
+
+        <input id="itemId" type="hidden" />
+        <div class="form-grid">
+          <label>
+            <span>名稱 *</span>
+            <input id="name" required placeholder="例如：空氣清淨機濾網" />
+          </label>
+          <label>
+            <span>分類 *</span>
+            <input id="category" required list="categoryOptions" placeholder="家電、清潔、食品、藥品" />
+          </label>
+          <datalist id="categoryOptions">
+            <option value="家電"></option>
+            <option value="清潔用品"></option>
+            <option value="食品"></option>
+            <option value="藥品保健"></option>
+            <option value="衛浴耗材"></option>
+            <option value="文具工具"></option>
+          </datalist>
+          <label>
+            <span>品牌</span>
+            <input id="brand" placeholder="品牌或型號" />
+          </label>
+          <label>
+            <span>位置代碼</span>
+            <input id="locationCode" list="locationOptions" placeholder="例如：TV-01" />
+          </label>
+          <datalist id="locationOptions"></datalist>
+          <label>
+            <span>存放位置</span>
+            <input id="location" placeholder="會依位置代碼帶入，也可自行填寫" />
+          </label>
+          <label>
+            <span>類型</span>
+            <select id="type">
+              <option value="物品">物品</option>
+              <option value="耗材">耗材</option>
+            </select>
+          </label>
+          <label>
+            <span>數量</span>
+            <input id="quantity" type="number" min="0" step="1" value="1" />
+          </label>
+          <label>
+            <span>單位</span>
+            <input id="unit" placeholder="個、包、瓶、卷" />
+          </label>
+          <label>
+            <span>低庫存提醒</span>
+            <input id="minQuantity" type="number" min="0" step="1" value="1" />
+          </label>
+          <label>
+            <span>已開封</span>
+            <select id="opened">
+              <option value="">未填寫</option>
+              <option value="是">是</option>
+              <option value="否">否</option>
+            </select>
+          </label>
+          <label>
+            <span>效期</span>
+            <input id="expiryDate" type="date" />
+          </label>
+          <label>
+            <span>保固到期</span>
+            <input id="warrantyDate" type="date" />
+          </label>
+          <label>
+            <span>購買日期</span>
+            <input id="purchaseDate" type="date" />
+          </label>
+          <label>
+            <span>最後更新</span>
+            <input id="lastUpdated" type="date" />
+          </label>
+          <label>
+            <span>價格</span>
+            <input id="price" type="number" min="0" step="1" placeholder="NT$" />
+          </label>
+          <label>
+            <span>說明書網址</span>
+            <input id="manualUrl" type="url" placeholder="https://..." />
+          </label>
+          <label class="full-width">
+            <span>備註</span>
+            <textarea id="notes" rows="4" placeholder="規格、替換週期、購買通路、注意事項"></textarea>
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="deleteBtn" class="danger-button" type="button">刪除</button>
+          <div>
+            <button id="cancelBtn" class="secondary-button" type="button">取消</button>
+            <button class="primary-button" type="submit">儲存</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="inventory-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
